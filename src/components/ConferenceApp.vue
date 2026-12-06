@@ -145,8 +145,11 @@ const App = defineComponent({
     const storedConfig = readStoredRuntimeConfig()
 
     // Connection form state; persisted runtime config is preferred over defaults.
-    const serverUrl = ref(storedConfig.baseUrl ?? buildDefaultBaseUrl(defaults.host ?? '', defaults.port ?? ''))
-    const serverSchema = ref(storedConfig.schema ?? defaults.schema ?? '')
+    // Reihenfolge: gespeicherte Eingabe, Build-Defaults, Vorbelegung durch SVWS-Tools (svws-tools-config.js).
+    const defaultServerUrl = buildDefaultBaseUrl(defaults.host ?? '', defaults.port ?? '')
+      || (window.SVWS_TOOLS_CONFIG?.serverUrl ?? '')
+    const serverUrl = ref(storedConfig.baseUrl ?? defaultServerUrl)
+    const serverSchema = ref(storedConfig.schema ?? (defaults.schema || (window.SVWS_TOOLS_CONFIG?.schema ?? '')))
     const username = ref(storedConfig.username ?? defaults.user ?? '')
     const password = ref('')
     const trustSelfSigned = ref(storedConfig.trustSelfSigned ?? false)

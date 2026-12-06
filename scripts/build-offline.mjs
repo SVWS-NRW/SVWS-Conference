@@ -79,6 +79,8 @@ const html = `<!doctype html>
 	</head>
 	<body>
 		<div id="app"></div>
+		<!-- Optional: Vorbelegung durch SVWS-Tools (siehe SVWS-Tools ADR 002). Fehlt die Datei, bleibt alles wie bisher. -->
+		<script src="../start/svws-tools-config.js"></script>
 		<script src="./impressum.js"></script>
 		<script src="./${entryScript}"></script>
 	</body>
