@@ -220,7 +220,7 @@ export default defineComponent({
       h('section', { class: 'impressum-section' }, [
         h('a', {
           class: 'impressum-link',
-          href: 'https://doku.svws-nrw.de/svws_module/svws_konferenzuebersicht/',
+          href: 'https://doku.svws-nrw.de/svws-module/svws-konferenzuebersicht/',
           target: '_blank',
           rel: 'noopener noreferrer',
         }, 'Hilfe'),
