@@ -1,8 +1,9 @@
 <script lang="ts">
-import { defineComponent, h, ref } from 'vue'
+import { computed, defineComponent, h, onBeforeUnmount, ref, watch } from 'vue'
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import { useTheme } from '../../composables/useTheme'
+import { fetchSchemaList } from '../../utils/schemaList'
 import datenschutzRawMd from '../../../docs/datenschutz.md?raw'
 
 export default defineComponent({
@@ -26,6 +27,38 @@ export default defineComponent({
   ],
   setup(props, { emit }) {
     const { preference, setTheme } = useTheme()
+
+    // Verfügbare Schemata des Servers; Eingabe bleibt trotzdem frei (datalist).
+    const schemaOptions = ref<string[]>([])
+    let schemaTimer: ReturnType<typeof setTimeout> | null = null
+    let schemaAbort: AbortController | null = null
+
+    function scheduleSchemaLoad() {
+      if (schemaTimer) clearTimeout(schemaTimer)
+      schemaAbort?.abort()
+      schemaOptions.value = []
+      if (!props.serverUrl.trim()) return
+      schemaTimer = setTimeout(async () => {
+        schemaAbort = new AbortController()
+        const controller = schemaAbort
+        const names = await fetchSchemaList(props.serverUrl, props.trustSelfSigned, controller.signal)
+        if (!controller.signal.aborted) schemaOptions.value = names
+      }, 600)
+    }
+
+    watch(() => [props.serverUrl, props.trustSelfSigned], scheduleSchemaLoad, { immediate: true })
+    onBeforeUnmount(() => {
+      if (schemaTimer) clearTimeout(schemaTimer)
+      schemaAbort?.abort()
+    })
+
+    const MANUAL = '__manual__'
+    const manualMode = ref(false)
+    const showManualInput = computed(() =>
+      schemaOptions.value.length === 0
+      || manualMode.value
+      || (props.serverSchema.trim() !== '' && !schemaOptions.value.includes(props.serverSchema)),
+    )
 
     const themeOrder = ['system', 'light', 'dark'] as const
 
@@ -160,13 +193,37 @@ export default defineComponent({
               value: props.serverUrl,
               onInput: (event: Event) => emit('updateServerUrl', (event.target as HTMLInputElement).value),
             }),
-            h('input', {
-              class: 'tile-input',
-              type: 'text',
-              placeholder: 'Schema (z. B. svwsdb)',
-              value: props.serverSchema,
-              onInput: (event: Event) => emit('updateServerSchema', (event.target as HTMLInputElement).value),
-            }),
+            schemaOptions.value.length > 0
+              ? h('select', {
+                class: 'tile-input',
+                'aria-label': 'Datenbank (Schema)',
+                value: showManualInput.value ? MANUAL : props.serverSchema,
+                onChange: (event: Event) => {
+                  const value = (event.target as HTMLSelectElement).value
+                  if (value === MANUAL) {
+                    manualMode.value = true
+                    emit('updateServerSchema', '')
+                  } else {
+                    manualMode.value = false
+                    emit('updateServerSchema', value)
+                  }
+                },
+              }, [
+                h('option', { value: '', disabled: true, selected: props.serverSchema === '' && !manualMode.value }, 'Datenbank wählen …'),
+                ...schemaOptions.value.map(name => h('option', { key: name, value: name, selected: !showManualInput.value && name === props.serverSchema }, name)),
+                h('option', { value: MANUAL, selected: showManualInput.value }, 'Andere (manuell eingeben) …'),
+              ])
+              : null,
+            showManualInput.value
+              ? h('input', {
+                class: 'tile-input',
+                type: 'text',
+                placeholder: 'Schema (z. B. svwsdb)',
+                autocomplete: 'off',
+                value: props.serverSchema,
+                onInput: (event: Event) => emit('updateServerSchema', (event.target as HTMLInputElement).value),
+              })
+              : null,
             h('input', {
               class: 'tile-input',
               type: 'text',

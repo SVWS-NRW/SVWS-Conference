@@ -213,6 +213,36 @@ export default defineConfig(({ mode }) => {
             }
           })
 
+          server.middlewares.use('/api/svws/schemas', async (req, res) => {
+            if (req.method !== 'POST') {
+              sendJson(res, 405, { error: 'Nur POST wird unterstützt.' })
+              return
+            }
+
+            try {
+              const parsed: unknown = JSON.parse(await readBody(req))
+              if (!isAlivePayload(parsed) || !parsed.baseUrl.trim()) {
+                sendJson(res, 400, { error: 'Ungültige Parameter.' })
+                return
+              }
+
+              const upstream = await requestBuffer(
+                `${normalizeBaseUrl(parsed.baseUrl)}/config/db/schemata`,
+                parsed.trustSelfSigned,
+                { 'Accept': 'application/json' },
+              )
+              if (upstream.statusCode >= 200 && upstream.statusCode < 300) {
+                res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+                res.end(upstream.body)
+                return
+              }
+              sendJson(res, upstream.statusCode, { error: `Schema-Liste nicht verfügbar (${upstream.statusCode}).` })
+            } catch (error) {
+              const message = error instanceof Error ? error.message : 'Unbekannter Proxy-Fehler'
+              sendJson(res, 502, { error: message })
+            }
+          })
+
           server.middlewares.use('/api/svws/enm', async (req, res) => {
             if (req.method !== 'POST') {
               sendJson(res, 405, { error: 'Nur POST wird unterstützt.' })
