@@ -76,7 +76,8 @@ export interface EnmKlasse {
   id: number
   kuerzel: string         // z.B. "Q1", "5a"
   kuerzelAnzeige: string
-  idJahrgang: number
+  /** null bei jahrgangsübergreifenden Klassen */
+  idJahrgang: number | null
   sortierung: number
   klassenlehrer: number[] // Lehrer-IDs
 }
@@ -262,7 +263,7 @@ export interface EnmExport {
  */
 export interface KonferenzKlasse {
   klasse: EnmKlasse
-  jahrgang: EnmJahrgang
+  jahrgang: EnmJahrgang | null
   klassenlehrer: EnmLehrer[]
   schueler: KonferenzSchueler[]
   /** Alle Lerngruppen, die Schüler dieser Klasse belegen */

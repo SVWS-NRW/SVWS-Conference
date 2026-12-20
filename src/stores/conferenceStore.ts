@@ -310,8 +310,10 @@ export const useConferenceStore = defineStore('conference', () => {
     const klasse = klasseById.value.get(selectedKlasseId.value)
     if (!klasse) return null
 
-    const jahrgang = enmExport.value.jahrgaenge.find(j => j.id === klasse.idJahrgang)
-    if (!jahrgang) return null
+    // Jahrgangsübergreifende Klassen haben keinen Jahrgang (idJahrgang = null)
+    const jahrgang = klasse.idJahrgang == null
+      ? null
+      : enmExport.value.jahrgaenge.find(j => j.id === klasse.idJahrgang) ?? null
 
     // Schüler dieser Klasse
     const schuelerDerKlasse = enmExport.value.schueler.filter(
