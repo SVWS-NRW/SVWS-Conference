@@ -6,6 +6,8 @@ import FloskelPickerDialog from './FloskelPickerDialog.vue'
 import { LUPE_MAHNUNG_COL_WIDTH } from '../../composables/useConferenceDerivedData'
 import { ZUWEISUNG_OPTIONEN, getZuweisungTitel } from '../../utils/zuweisungen'
 
+const LERNBEREICH_READONLY_HINWEIS = 'Lernbereichsnoten können derzeit nicht in den SVWS-Server zurückgeschrieben werden und sind daher schreibgeschützt.'
+
 export default defineComponent({
   name: 'LupeModalSection',
   props: {
@@ -262,10 +264,12 @@ export default defineComponent({
             h('div', { class: 'lupe-stat-box lupe-stat-box-bewertet' }, [h('div', { class: 'lupe-stat-label' }, 'Bewertet'), h('div', { class: 'lupe-stat-val' }, `${props.gradedCount} / ${props.relevantSubjectCount}`)]),
             ...props.lernbereichsnoten.map(lernbereich =>
               props.selectedSchueler
-                ? h('div', { class: 'lupe-stat-box lupe-stat-editable lupe-stat-box-lbn' }, [
+                ? h('div', { class: 'lupe-stat-box lupe-stat-editable lupe-stat-box-lbn lupe-stat-readonly', title: LERNBEREICH_READONLY_HINWEIS }, [
                   h('div', { class: 'lupe-stat-label' }, lernbereich.label),
                   h('select', {
                     class: 'lupe-stat-select',
+                    disabled: true,
+                    title: LERNBEREICH_READONLY_HINWEIS,
                     value: lernbereich.value ?? '',
                     onChange: (event: Event) => {
                       const newNote = (event.target as HTMLSelectElement).value as Notenkuerzel | ''
